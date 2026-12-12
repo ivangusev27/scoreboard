@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🎛️ Панель ведущего</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: #0a0a1a; color: #eee; font-family: 'Philosopher', serif;
+      margin: 0; padding: 16px; padding-bottom: 100px;
+      min-height: 100vh; user-select: none;
+    }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #2a2a4a;
+    }
+    h1 { font-size: 1.4rem; margin: 0; color: #e0c7ff; }
+    .open-board {
+      color: #8a2be2; text-decoration: none; font-size: 0.9rem;
+      padding: 8px 12px; border: 1px solid #8a2be2; border-radius: 8px;
+    }
+    .btn-add {
+      display: block; width: 100%; background: rgba(138, 43, 226, 0.25);
+      color: #e0c7ff; border: 1px dashed #8a2be2; border-radius: 12px;
+      padding: 16px; font-size: 1.1rem; font-weight: 700;
+      font-family: 'Philosopher', serif; cursor: pointer; margin-bottom: 16px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-add:hover { background: rgba(138, 43, 226, 0.4); }
+    .btn-add:active { transform: scale(0.98); }
+    .empty-state { text-align: center; color: #666; padding: 40px 20px; font-size: 1.1rem; }
+    .card {
+      background: linear-gradient(135deg, #1a1a2e 0%, #12121f 100%);
+      border-left: 4px solid #8a2be2; border-radius: 12px;
+      padding: 16px; margin-bottom: 12px;
+    }
+    .card-top {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; gap: 8px;
+    }
+    .name { font-size: 1.3rem; font-weight: 700; color: #e0c7ff; flex: 1; word-break: break-word; }
+    .card-tools { display: flex; align-items: center; gap: 6px; }
+    .btn-tool {
+      width: 36px; height: 36px; padding: 0; font-size: 1.1rem;
+      background: rgba(255, 255, 255, 0.08); color: #ccc;
+      border: 1px solid #333; border-radius: 8px; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-tool:hover { background: rgba(255, 255, 255, 0.18); }
+    .btn-tool.btn-del:hover { background: rgba(220, 60, 60, 0.3); border-color: #c03030; color: #ff8080; }
+    .score {
+      font-family: 'Cinzel', serif; font-size: 2rem; font-weight: 900;
+      color: #ffd700; text-shadow: 0 0 12px rgba(255, 215, 0, 0.6);
+      min-width: 60px; text-align: right;
+    }
+    .score.bump { animation: scoreBump 0.4s ease-out; }
+    @keyframes scoreBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.3); color: #fff; }
+      100% { transform: scale(1); }
+    }
+    .btn-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 8px; }
+    .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .transfer-row { display: flex; gap: 6px; }
+    button, select {
+      border: none; border-radius: 8px; font-size: 1rem; font-weight: 700;
+      padding: 14px 0; cursor: pointer; font-family: 'Cinzel', serif;
+      touch-action: manipulation; transition: transform 0.1s, filter 0.1s;
+    }
+    button:active:not(:disabled) { transform: scale(0.92); filter: brightness(1.2); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-minus { background: rgba(220, 60, 60, 0.2); color: #ff8080; border: 1px solid #803030; }
+    .btn-minus:hover:not(:disabled) { background: rgba(220, 60, 60, 0.4); }
+    .btn-plus { background: rgba(60, 200, 100, 0.2); color: #80ffb0; border: 1px solid #308040; }
+    .btn-plus:hover:not(:disabled) { background: rgba(60, 200, 100, 0.4); }
+    .btn-reset {
+      background: rgba(255, 165, 0, 0.2); color: #ffb040; border: 1px solid #805020;
+      font-size: 0.85rem; font-family: 'Philosopher', serif;
+    }
+    .btn-reset:hover:not(:disabled) { background: rgba(255, 165, 0, 0.4); }
+    .btn-transfer {
+      background: rgba(100, 150, 255, 0.2); color: #a0c0ff; border: 1px solid #405080;
+      flex-shrink: 0; padding: 14px 16px; font-size: 0.9rem;
+      font-family: 'Philosopher', serif;
+    }
+    .btn-transfer:hover:not(:disabled) { background: rgba(100, 150, 255, 0.4); }
+    .transfer-select {
+      flex: 1; background: #1a1a2e; color: #e0c7ff;
+      border: 1px solid #4a4a7a; padding: 14px 10px;
+      font-family: 'Philosopher', serif; font-size: 1rem; font-weight: 400; border-radius: 8px;
+    }
+    .status {
+      position: fixed; bottom: 16px; left: 16px; right: 16px;
+      padding: 12px; border-radius: 10px; text-align: center;
+      font-size: 0.9rem; transition: opacity 0.3s;
+    }
+    .status.online { background: rgba(60, 200, 100, 0.2); color: #80ffb0; }
+    .status.offline { background: rgba(220, 60, 60, 0.2); color: #ff8080; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🎛️ Панель ведущего</h1>
+    <a href="/" class="open-board" target="_blank">Экран зала ↗</a>
+  </div>
+
+  <button class="btn-add" onclick="addParticipant()">➕ Добавить участника</button>
+  <div id="list"></div>
+  <div id="status" class="status online">Подключено</div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const statusEl = document.getElementById('status');
+
+    socket.on('connect', () => {
+      statusEl.textContent = '✓ Подключено';
+      statusEl.className = 'status online';
+    });
+    socket.on('disconnect', () => {
+      statusEl.textContent = '✗ Нет связи с сервером';
+      statusEl.className = 'status offline';
+    });
+
+    async function loadParticipants() {
+      const res = await fetch('/api/participants');
+      const data = await res.json();
+      renderParticipants(data);
+    }
+
+    function createCard(p) {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.id = p.id;
+      card.dataset.score = p.score;
+
+      const top = document.createElement('div');
+      top.className = 'card-top';
+
+      const name = document.createElement('div');
+      name.className = 'name';
+
+      const tools = document.createElement('div');
+      tools.className = 'card-tools';
+
+      const renameBtn = document.createElement('button');
+      renameBtn.className = 'btn-tool';
+      renameBtn.title = 'Переименовать';
+      renameBtn.textContent = '✏️';
+      renameBtn.addEventListener('click', () => renameParticipant(p.id, card));
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'btn-tool btn-del';
+      deleteBtn.title = 'Удалить';
+      deleteBtn.textContent = '🗑️';
+      deleteBtn.addEventListener('click', () => deleteParticipant(p.id, card));
+
+      const score = document.createElement('div');
+      score.className = 'score';
+
+      tools.appendChild(renameBtn);
+      tools.appendChild(deleteBtn);
+      tools.appendChild(score);
+
+      top.appendChild(name);
+      top.appendChild(tools);
+
+      const plusGrid = document.createElement('div');
+      plusGrid.className = 'btn-grid';
+      for (let i = 1; i <= 10; i++) {
+        const b = document.createElement('button');
+        b.className = 'btn-plus';
+        b.textContent = '+' + i;
+        b.addEventListener('click', () => changeScore(p.id, i));
+        plusGrid.appendChild(b);
+      }
+
+      const minusRow = document.createElement('div');
+      minusRow.className = 'btn-row';
+
+      const m1 = document.createElement('button');
+      m1.className = 'btn-minus';
+      m1.textContent = '−1';
+      m1.addEventListener('click', () => changeScore(p.id, -1));
+
+      const m5 = document.createElement('button');
+      m5.className = 'btn-minus';
+      m5.textContent = '−5';
+      m5.addEventListener('click', () => changeScore(p.id, -5));
+
+      const resetBtn = document.createElement('button');
+      resetBtn.className = 'btn-reset';
+      resetBtn.textContent = '🔄 Обнулить';
+      resetBtn.addEventListener('click', () => resetScore(card, p.id));
+
+      minusRow.appendChild(m1);
+      minusRow.appendChild(m5);
+      minusRow.appendChild(resetBtn);
+
+      const transferRow = document.createElement('div');
+      transferRow.className = 'transfer-row';
+
+      const select = document.createElement('select');
+      select.className = 'transfer-select';
+
+      const transferBtn = document.createElement('button');
+      transferBtn.className = 'btn-transfer';
+      transferBtn.textContent = 'Передать →';
+      transferBtn.addEventListener('click', () => transferScore(card, p.id, select));
+
+      transferRow.appendChild(select);
+      transferRow.appendChild(transferBtn);
+
+      card.appendChild(top);
+      card.appendChild(plusGrid);
+      card.appendChild(minusRow);
+      card.appendChild(transferRow);
+      return card;
+    }
+
+    function renderParticipants(data) {
+      const list = document.getElementById('list');
+
+      let emptyMsg = list.querySelector('.empty-state');
+      if (data.length === 0) {
+        if (!emptyMsg) {
+          emptyMsg = document.createElement('div');
+          emptyMsg.className = 'empty-state';
+          emptyMsg.textContent = 'Пока нет участников. Нажми «➕ Добавить участника» выше.';
+          list.appendChild(emptyMsg);
+        }
+        list.querySelectorAll('.card').forEach(c => c.remove());
+        return;
+      } else if (emptyMsg) {
+        emptyMsg.remove();
+      }
+
+      const existing = {};
+      list.querySelectorAll('.card').forEach(c => existing[c.dataset.id] = c);
+
+      const newIds = new Set(data.map(p => String(p.id)));
+      Object.entries(existing).forEach(([id, c]) => {
+        if (!newIds.has(id)) { c.remove(); delete existing[id]; }
+      });
+
+      data.forEach(p => {
+        let card = existing[p.id];
+        if (!card) {
+          card = createCard(p);
+          existing[p.id] = card;
+          list.appendChild(card);
+        }
+
+        card.querySelector('.name').textContent = p.name;
+
+        const scoreEl = card.querySelector('.score');
+        if (scoreEl.textContent !== String(p.score)) {
+          scoreEl.textContent = p.score;
+          scoreEl.classList.remove('bump');
+          void scoreEl.offsetWidth;
+          scoreEl.classList.add('bump');
+        }
+
+        card.dataset.score = p.score;
+
+        const resetBtn = card.querySelector('.btn-reset');
+        const transferBtn = card.querySelector('.btn-transfer');
+        const hasPoints = p.score !== 0;
+        resetBtn.disabled = !hasPoints;
+        transferBtn.disabled = !hasPoints;
+      });
+
+      rebuildSelects();
+    }
+
+    function rebuildSelects() {
+      const allCards = [...document.querySelectorAll('.card')];
+      allCards.forEach(card => {
+        const select = card.querySelector('.transfer-select');
+        if (!select) return;
+        const prevId = select.value;
+
+        select.innerHTML = '';
+        const others = allCards.filter(c => c !== card);
+
+        if (others.length === 0) {
+          const opt = document.createElement('option');
+          opt.textContent = '— нет других участников —';
+          opt.disabled = true;
+          select.appendChild(opt);
+          select.disabled = true;
+          return;
+        }
+        select.disabled = false;
+
+        others.forEach(other => {
+          const opt = document.createElement('option');
+          opt.value = other.dataset.id;
+          opt.textContent = other.querySelector('.name').textContent;
+          select.appendChild(opt);
+        });
+
+        if (prevId && select.querySelector(`option[value="${prevId}"]`)) {
+          select.value = prevId;
+        }
+      });
+    }
+
+    async function changeScore(id, delta) {
+      await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, delta }),
+      });
+    }
+
+    async function resetScore(card, id) {
+      const score = parseInt(card.dataset.score);
+      if (score === 0) return;
+      if (!confirm(`Обнулить баллы? (${score} → 0)`)) return;
+      await changeScore(id, -score);
+    }
+
+    async function transferScore(card, fromId, select) {
+      const fromScore = parseInt(card.dataset.score);
+      if (fromScore === 0) return;
+
+      const toId = parseInt(select.value);
+      if (!toId) { alert('Выберите, кому передать баллы'); return; }
+
+      const fromName = card.querySelector('.name').textContent;
+      const toName = select.options[select.selectedIndex].textContent;
+
+      if (!confirm(
+        `Передать ${fromScore} балл(ов) от «${fromName}» к «${toName}»?\n\n` +
+        `У «${fromName}» станет 0, у «${toName}» прибавится ${fromScore}.`
+      )) return;
+
+      const res = await fetch('/api/transfer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fromId, toId }),
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        alert(`Ошибка ${res.status}:\n${text.slice(0, 300)}`);
+      }
+    }
+
+    async function addParticipant() {
+      const name = prompt('Имя нового участника:');
+      if (name === null) return;
+      if (!name.trim()) { alert('Имя не может быть пустым'); return; }
+
+      const res = await fetch('/api/participants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim() }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert('Ошибка: ' + (err.error || res.status));
+      }
+    }
+
+    async function renameParticipant(id, card) {
+      const currentName = card.querySelector('.name').textContent;
+      const newName = prompt('Новое имя:', currentName);
+      if (newName === null) return;
+      if (!newName.trim()) { alert('Имя не может быть пустым'); return; }
+      if (newName.trim() === currentName) return;
+
+      const res = await fetch(`/api/participants/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: newName.trim() }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert('Ошибка: ' + (err.error || res.status));
+      }
+    }
+
+    async function deleteParticipant(id, card) {
+      const name = card.querySelector('.name').textContent;
+      const score = parseInt(card.dataset.score);
+
+      let msg = `Удалить участника «${name}»?`;
+      if (score !== 0) msg += `\n\n⚠️ У него ${score} балл(ов) — они будут потеряны.`;
+
+      if (!confirm(msg)) return;
+
+      const res = await fetch(`/api/participants/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert('Ошибка: ' + (err.error || res.status));
+      }
+    }
+
+    socket.on('participants-updated', renderParticipants);
+    loadParticipants();
+  </script>
+</body>
+</html>

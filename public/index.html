@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>✨ Битва Экстрасенсов — Таблица Очков ✨</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Philosopher:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #1a0033 0%, #0a0a1a 40%, #000000 100%);
+      color: #eee;
+      font-family: 'Philosopher', serif;
+      padding: 30px 20px 80px;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+    h1 {
+      text-align: center;
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      letter-spacing: 6px;
+      color: #e0c7ff;
+      text-shadow:
+        0 0 10px #8a2be2,
+        0 0 30px #8a2be2,
+        0 0 60px #c9a0ff;
+      margin-bottom: 60px;
+      animation: titleGlow 4s ease-in-out infinite alternate;
+    }
+
+    @keyframes titleGlow {
+      from { text-shadow: 0 0 10px #8a2be2, 0 0 30px #8a2be2, 0 0 60px #c9a0ff; }
+      to   { text-shadow: 0 0 20px #c9a0ff, 0 0 50px #8a2be2, 0 0 90px #e0c7ff; }
+    }
+
+    #list {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 28px 40px;
+      margin: 16px 0;
+      background: linear-gradient(135deg, #1a1a2e 0%, #12121f 100%);
+      border-left: 6px solid #8a2be2;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      transition: box-shadow 0.3s, border-color 0.3s, background 0.3s;
+      box-shadow: 0 4px 20px rgba(138, 43, 226, 0.15);
+    }
+
+    .row::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -50%;
+      width: 50%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(201, 160, 255, 0.08), transparent);
+      animation: shimmer 6s linear infinite;
+    }
+
+    @keyframes shimmer {
+      from { left: -50%; }
+      to   { left: 150%; }
+    }
+
+    .row.rank-1 {
+      border-left-color: #ffd700;
+      background: linear-gradient(135deg, #2a2200 0%, #12121f 100%);
+      box-shadow: 0 0 25px rgba(255, 215, 0, 0.4), 0 0 50px rgba(255, 215, 0, 0.2);
+      transform: scale(1.02);
+    }
+
+    .row.rank-2 {
+      border-left-color: #c0c0c0;
+      background: linear-gradient(135deg, #1e1e28 0%, #12121f 100%);
+      box-shadow: 0 0 20px rgba(192, 192, 192, 0.3);
+    }
+
+    .row.rank-3 {
+      border-left-color: #cd7f32;
+      background: linear-gradient(135deg, #2a1a0a 0%, #12121f 100%);
+      box-shadow: 0 0 20px rgba(205, 127, 50, 0.3);
+    }
+
+    .name {
+      font-size: clamp(1.6rem, 3vw, 2.8rem);
+      letter-spacing: 2px;
+    }
+    .rank-1 .name { color: #ffd700; font-weight: 700; }
+    .rank-2 .name { color: #e0e0e0; }
+    .rank-3 .name { color: #e0a060; }
+
+    .score {
+      display: inline-block;
+      text-align: center;
+      font-family: 'Cinzel', serif;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      font-weight: 900;
+      color: #ffd700;
+      text-shadow: 0 0 15px rgba(255, 215, 0, 0.7);
+    }
+
+    .score.bump {
+      animation: scoreBump 0.6s ease-out;
+    }
+
+    @keyframes scoreBump {
+      0%   { transform: scale(1); color: #ffd700; }
+      40%  { transform: scale(1.5); color: #fff; text-shadow: 0 0 35px #fff; }
+      100% { transform: scale(1); color: #ffd700; }
+    }
+
+    .admin-link {
+      position: fixed;
+      bottom: 12px;
+      right: 16px;
+      font-size: 0.8rem;
+      color: #333;
+      text-decoration: none;
+      opacity: 0.3;
+      transition: opacity 0.3s;
+    }
+    .admin-link:hover { opacity: 1; color: #8a2be2; }
+  </style>
+</head>
+<body>
+  <h1>✨ БИТВА ЭКСТРАСЕНСОВ ✨</h1>
+  <div id="list"></div>
+  <a href="/admin.html" class="admin-link">панель ведущего</a>
+
+  <script src="/socket.io/socket.io.js"></script>
+
+  <script type="module">
+    import autoAnimate from 'https://cdn.jsdelivr.net/npm/@formkit/auto-animate';
+
+    const socket = io();
+    autoAnimate(document.getElementById('list'), {
+      duration: 1500,
+      easing: 'ease-out',
+    });
+
+    const MEDALS = ['🥇', '🥈', '🥉'];
+
+    async function loadParticipants() {
+      const res = await fetch('/api/participants');
+      const data = await res.json();
+      renderParticipants(data);
+    }
+
+    function createRow(p) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.dataset.id = p.id;
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'name';
+
+      const scoreSpan = document.createElement('span');
+      scoreSpan.className = 'score';
+
+      row.appendChild(nameSpan);
+      row.appendChild(scoreSpan);
+      return row;
+    }
+
+    function renderParticipants(data) {
+      const list = document.getElementById('list');
+      const sorted = [...data].sort((a, b) => b.score - a.score);
+
+      const existingRows = {};
+      list.querySelectorAll('.row').forEach(row => {
+        existingRows[row.dataset.id] = row;
+      });
+
+      const newIds = new Set(sorted.map(p => String(p.id)));
+      Object.entries(existingRows).forEach(([id, row]) => {
+        if (!newIds.has(id)) {
+          row.remove();
+          delete existingRows[id];
+        }
+      });
+
+      sorted.forEach((p, index) => {
+        let row = existingRows[p.id];
+        if (!row) {
+          row = createRow(p);
+          existingRows[p.id] = row;
+        }
+
+        row.className = 'row' + (index < 3 ? ` rank-${index + 1}` : '');
+
+        const nameSpan = row.querySelector('.name');
+        const newName = (index < 3 ? MEDALS[index] + ' ' : '') + p.name;
+        if (nameSpan.textContent !== newName) nameSpan.textContent = newName;
+
+        const scoreSpan = row.querySelector('.score');
+        if (scoreSpan.textContent !== String(p.score)) {
+          scoreSpan.textContent = p.score;
+          scoreSpan.classList.remove('bump');
+          void scoreSpan.offsetWidth;
+          scoreSpan.classList.add('bump');
+        }
+
+        list.appendChild(row);
+      });
+    }
+
+    socket.on('participants-updated', renderParticipants);
+    loadParticipants();
+  </script>
+</body>
+</html>
