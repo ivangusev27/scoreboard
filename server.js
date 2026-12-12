@@ -6,7 +6,10 @@ const { Server } = require('socket.io');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, 'data.json');
+
+// Постоянное хранилище: на Amvera это /data, локально — папка проекта
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+const DATA_FILE = path.join(DATA_DIR, 'data.json');
 
 const server = http.createServer(app);
 const io = new Server(server);
@@ -24,7 +27,7 @@ function loadData() {
     console.log(`Данные загружены из ${DATA_FILE} (${participants.length} участников)`);
   } catch (err) {
     // Файла нет, он пустой или битый — стартуем со стандартного списка
-    console.log('data.json не найден или повреждён — создаю с участниками по умолчанию');
+    console.log(`data.json не найден (${DATA_FILE}) — создаю с участниками по умолчанию`);
     participants = [
       { id: 1, name: 'Ведьма Агата', score: 0 },
       { id: 2, name: 'Маг Олег', score: 0 },
@@ -39,6 +42,8 @@ function loadData() {
 // ─── Сохранение данных ────────────────────────────────────────────
 function saveData() {
   try {
+    // На всякий случай создаём папку, если её нет (актуально для /data)
+    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
     const payload = { participants, nextId };
     fs.writeFileSync(DATA_FILE, JSON.stringify(payload, null, 2), 'utf8');
   } catch (err) {
@@ -132,6 +137,9 @@ io.on('connection', (socket) => {
   socket.emit('participants-updated', participants);
 });
 
+// ─── Старт сервера ────────────────────────────────────────────────
+// Слушаем 0.0.0.0 — обязательно для Amvera и других облаков
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Сервер запущен: http://localhost:${PORT}`);
+  console.log(`Сервер запущен на порту ${PORT}`);
+  console.log(`Данные хранятся в: ${DATA_FILE}`);
 });
